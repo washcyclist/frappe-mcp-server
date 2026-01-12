@@ -40,20 +40,25 @@ def register_tools(mcp: Any) -> None:
     async def get_doctype_schema(doctype: str) -> str:
         """
         Get the complete schema for a DocType including field definitions, validations, and linked DocTypes.
-        
+
         Use this to understand the structure of a DocType before creating or updating documents.
-        
+
         Args:
             doctype: DocType name
         """
         try:
             client = get_client()
-            
-            # Get DocType schema
-            response = await client.get(f"api/resource/DocType/{doctype}")
-            
-            if "data" in response:
-                schema_data = response["data"]
+
+            # Use get_meta API - works for any user with read permission on the DocType
+            # (unlike api/resource/DocType which requires System Manager)
+            response = await client.post(
+                "api/method/frappe.desk.form.utils.get_meta",
+                json_data={"doctype": doctype}
+            )
+
+            # get_meta returns data in "message" key (method API pattern)
+            if "message" in response:
+                schema_data = response["message"]
                 
                 # Format the response to highlight key information
                 fields = schema_data.get("fields", [])
@@ -110,14 +115,18 @@ def register_tools(mcp: Any) -> None:
         """
         try:
             client = get_client()
-            
+
             # First get the field definition to understand its type
-            schema_response = await client.get(f"api/resource/DocType/{doctype}")
-            
-            if "data" not in schema_response:
+            # Use get_meta API - works for any user with read permission on the DocType
+            schema_response = await client.post(
+                "api/method/frappe.desk.form.utils.get_meta",
+                json_data={"doctype": doctype}
+            )
+
+            if "message" not in schema_response:
                 return f"Could not get schema for DocType: {doctype}"
-            
-            fields = schema_response["data"].get("fields", [])
+
+            fields = schema_response["message"].get("fields", [])
             target_field = None
             
             for field in fields:
@@ -222,11 +231,15 @@ def register_tools(mcp: Any) -> None:
             info_parts = []
             
             if doctype:
-                # Get DocType schema information
-                schema_response = await client.get(f"api/resource/DocType/{doctype}")
-                
-                if "data" in schema_response:
-                    schema_data = schema_response["data"]
+                # Get DocType schema information using get_meta API
+                # (works for any user with read permission on the DocType)
+                schema_response = await client.post(
+                    "api/method/frappe.desk.form.utils.get_meta",
+                    json_data={"doctype": doctype}
+                )
+
+                if "message" in schema_response:
+                    schema_data = schema_response["message"]
                     
                     # Extract key information
                     info = {

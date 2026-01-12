@@ -58,9 +58,8 @@ def register_tools(mcp: Any) -> None:
             # Prepare request data
             parsed_filters = format_filters_for_api(filters) or {}
             request_data = {
-                "cmd": "frappe.desk.query_report.run",
                 "report_name": report_name,
-                "filters": json.dumps(parsed_filters),
+                "filters": parsed_filters,  # Pass as dict, not JSON string (httpx handles serialization)
                 "ignore_prepared_report": 1
             }
             
@@ -300,9 +299,8 @@ def register_tools(mcp: Any) -> None:
             # Get report columns using the report.get_columns method
             parsed_filters = format_filters_for_api(filters) or {}
             request_data = {
-                "cmd": "frappe.desk.query_report.get_columns",
                 "report_name": report_name,
-                "filters": json.dumps(parsed_filters)
+                "filters": parsed_filters  # Pass as dict, not JSON string (httpx handles serialization)
             }
             
             response = await client.post("api/method/frappe.desk.query_report.get_columns", json_data=request_data)
